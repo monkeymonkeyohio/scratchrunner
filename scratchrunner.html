@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scratch JS Compiler</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #111;
+            color: #fff;
+            text-align: center;
+            padding: 20px;
+        }
+        #input-container {
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+        input {
+            width: 40%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            background: #222;
+            color: white;
+            border: 1px solid #444;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            background: #855cd6;
+            color: white;
+            cursor: pointer;
+        }
+        #status {
+            margin: 10px 0;
+            font-weight: bold;
+            color: #aaa;
+        }
+        #player {
+            width: 480px;
+            height: 360px;
+            margin: 0 auto;
+            background: #000;
+            border: 4px solid #333;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Scratch JS Compiler</h1>
+    <p>Paste a Scratch project link and click compile:</p>
+
+    <div id="input-container">
+        <input type="text" id="scratch-url" placeholder="https://scratch.mit.edu/projects/123456789/">
+        <button id="compile-btn">Compile & Run</button>
+    </div>
+
+    <div id="status">Status: Initializing Compiler Engine...</div>
+    <div id="player"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@turbowarp/scaffolding@1.11.0/dist/scaffolding-full.js"></script>
+
+    <script>
+        const input = document.getElementById('scratch-url');
+        const button = document.getElementById('compile-btn');
+        const playerContainer = document.getElementById('player');
+        const statusDiv = document.getElementById('status');
+        
+        let scaffolding;
+
+        // Give the browser a split second to register the script
+        window.addEventListener('load', () => {
+            try {
+                if (typeof Scaffolding === 'undefined') {
+                    throw new Error("The editor is completely blocking external libraries.");
+                }
+                scaffolding = new Scaffolding.Scaffolding();
+                scaffolding.setup();
+                scaffolding.appendTo(playerContainer);
+                statusDiv.textContent = "Status: Compiler Engine Ready!";
+                statusDiv.style.color = "#00ff66";
+            } catch(e) {
+                statusDiv.textContent = "Status Error: Script blocked by this website's security filter. Please try saving as an .html file on your computer!";
+                statusDiv.style.color = "red";
+            }
+        });
+
+        button.addEventListener('click', () => {
+            const urlText = input.value.trim();
+            const projectId = extractProjectId(urlText);
+
+            if (projectId) {
+                loadAndCompileProject(projectId);
+            } else {
+                statusDiv.textContent = "Status: Invalid URL. Make sure it has 'projects/NUMBER'";
+                statusDiv.style.color = "orange";
+            }
+        });
+
+        function extractProjectId(url) {
+            const matches = url.match(/projects\/(\d+)/);
+            return matches ? matches[1] : null;
+        }
+
+        async function loadAndCompileProject(id) {
+            try {
+                if (!scaffolding) return;
+                button.disabled = true;
+                statusDiv.textContent = `Status: Downloading project architecture...`;
+                statusDiv.style.color = "#ffea00";
+                
+                const projectData = await scaffolding.fetchProject('https://projects.scratch.mit.edu/' + id);
+                
+                statusDiv.textContent = "Status: Transpiling blocks to JS functions...";
+                await scaffolding.loadProject(projectData);
+                
+                statusDiv.textContent = "Status: Project Running!";
+                statusDiv.style.color = "#00ff66";
+                scaffolding.start();
+                
+                button.disabled = false;
+            } catch (err) {
+                statusDiv.textContent = `Status Error: ${err.message || "Failed to load project files"}`;
+                statusDiv.style.color = "red";
+                button.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
